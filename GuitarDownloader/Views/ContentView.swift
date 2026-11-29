@@ -20,7 +20,7 @@ struct ContentView: View {
             if !tools.missing.isEmpty { ToolsBanner() }
             Divider()
             ZStack {
-                Color(nsColor: .underPageBackgroundColor).ignoresSafeArea()
+                Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
                 if manager.jobs.isEmpty {
                     EmptyStateView(highlighted: dropTargeted)
                 } else {

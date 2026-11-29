@@ -139,6 +139,10 @@ jobs:
           done
           codesign --force -s - "arm/Guitar Downloader.app"
           ditto -c -k --keepParent "arm/Guitar Downloader.app" "dist/Guitar-Downloader-apple-silicon.zip"
+          # Guard: the universal app must carry tools for both processors.
+          for t in deno ffmpeg ffprobe; do
+            lipo -archs "$APP/Contents/Resources/bin/$t" | grep -q x86_64 || { echo "$t is not universal" >&2; exit 1; }
+          done
           ls -lh dist
           cat Tools/VERSIONS.txt
 

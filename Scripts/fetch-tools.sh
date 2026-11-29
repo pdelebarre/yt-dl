@@ -19,7 +19,11 @@ if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ]; then HOST=a
 if [ "${UNIVERSAL:-0}" = "1" ]; then WANT=universal; ARCHS="arm64 x86_64"; else WANT=$HOST; ARCHS=$HOST; fi
 
 have_all() {
-  [ -f "$OUT/.arch" ] && [ "$(cat "$OUT/.arch")" = "$WANT" ] || return 1
+  [ -f "$OUT/.arch" ] || return 1
+  local have
+  have="$(cat "$OUT/.arch")"
+  # Universal tools also cover this Mac, so keep them (Xcode's build step calls us without UNIVERSAL).
+  [ "$have" = "$WANT" ] || { [ "$have" = universal ] && [ "$WANT" = "$HOST" ]; } || return 1
   for t in $TOOLS; do [ -x "$OUT/$t" ] || return 1; done
   return 0
 }
