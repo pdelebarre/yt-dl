@@ -37,7 +37,7 @@ jobs:
       build: ${{ steps.decide.outputs.build }}
       release: ${{ steps.decide.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Latest releases of yt-dlp, deno and ffmpeg
         id: v
@@ -92,7 +92,7 @@ jobs:
       FFMPEG_TAG: ${{ needs.versions.outputs.ffmpeg }}
       APP: build/Release/Guitar Downloader.app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Xcode version
         run: xcodebuild -version
