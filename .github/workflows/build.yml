@@ -1,0 +1,187 @@
+name: Build Guitar Downloader
+
+# Builds the Mac app on GitHub's macOS machines and publishes it as a release.
+# Every day it also checks for new yt-dlp, deno and ffmpeg releases and, when one
+# appears, rebuilds the app with it, so the download is always up to date.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish a new release even if nothing changed"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "23 4 * * *" # daily, 04:23 UTC
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  versions:
+    name: Check for new tool versions
+    runs-on: ubuntu-latest
+    outputs:
+      ytdlp: ${{ steps.v.outputs.ytdlp }}
+      deno: ${{ steps.v.outputs.deno }}
+      ffmpeg: ${{ steps.v.outputs.ffmpeg }}
+      key: ${{ steps.v.outputs.key }}
+      build: ${{ steps.decide.outputs.build }}
+      release: ${{ steps.decide.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Latest releases of yt-dlp, deno and ffmpeg
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ytdlp=$(gh api repos/yt-dlp/yt-dlp/releases/latest --jq .tag_name)
+          deno=$(gh api repos/denoland/deno/releases/latest --jq .tag_name)
+          ffmpeg=$(gh api repos/eugeneware/ffmpeg-static/releases/latest --jq .tag_name)
+          # Fingerprint of the app's own code, so README edits don't trigger releases.
+          app=$(git ls-tree HEAD GuitarDownloader GuitarDownloader.xcodeproj Scripts | sha1sum | cut -c1-10)
+          key="app-$app ytdlp-$ytdlp deno-$deno ffmpeg-$ffmpeg"
+          {
+            echo "ytdlp=$ytdlp"
+            echo "deno=$deno"
+            echo "ffmpeg=$ffmpeg"
+            echo "key=$key"
+          } >> "$GITHUB_OUTPUT"
+          echo "### Versions: $key" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Decide whether to build and release
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force }}
+          KEY: ${{ steps.v.outputs.key }}
+        run: |
+          body=$(gh release view --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
+          last=$(printf '%s\n' "$body" | sed -n 's/.*tools-key: \(.*\) -->.*/\1/p' | head -1)
+          echo "Last release: ${last:-none}"
+          build=true
+          release=false
+          case "$EVENT" in
+            pull_request) release=false ;;
+            push) release=true ;;
+            *) if [ "$last" != "$KEY" ] || [ "$FORCE" = "true" ]; then release=true; else build=false; fi ;;
+          esac
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "build=$build release=$release" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build the Mac app
+    needs: versions
+    if: needs.versions.outputs.build == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      YTDLP_TAG: ${{ needs.versions.outputs.ytdlp }}
+      DENO_TAG: ${{ needs.versions.outputs.deno }}
+      FFMPEG_TAG: ${{ needs.versions.outputs.ffmpeg }}
+      APP: build/Release/Guitar Downloader.app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Download yt-dlp, deno and ffmpeg (Apple Silicon + Intel)
+        run: UNIVERSAL=1 Scripts/fetch-tools.sh --force
+
+      - name: Build
+        run: |
+          xcodebuild -project GuitarDownloader.xcodeproj -target GuitarDownloader \
+            -configuration Release SYMROOT="$PWD/build" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            build -quiet
+
+      - name: Check the built-in tools run
+        run: |
+          bin="$APP/Contents/Resources/bin"
+          "$bin/yt-dlp" --version
+          "$bin/deno" --version | head -1
+          "$bin/ffmpeg" -version | head -1
+          "$bin/ffprobe" -version | head -1
+
+      - name: Check the app starts
+        run: |
+          "$APP/Contents/MacOS/Guitar Downloader" &
+          pid=$!
+          sleep 12
+          mkdir -p dist
+          screencapture -x dist/screenshot.png || true
+          kill -0 $pid   # still running = it didn't crash on launch
+          kill $pid || true
+
+      - name: Package
+        run: |
+          codesign --verify --deep --strict "$APP" 2>/dev/null || codesign --force --deep -s - "$APP"
+          ditto -c -k --keepParent "$APP" "dist/Guitar-Downloader-universal.zip"
+
+          # Smaller download for Apple Silicon Macs: drop the Intel half of the big tools.
+          mkdir -p arm
+          ditto "$APP" "arm/Guitar Downloader.app"
+          for t in deno ffmpeg ffprobe; do
+            f="arm/Guitar Downloader.app/Contents/Resources/bin/$t"
+            lipo -thin arm64 "$f" -output "$f.thin" && mv "$f.thin" "$f"
+          done
+          codesign --force -s - "arm/Guitar Downloader.app"
+          ditto -c -k --keepParent "arm/Guitar Downloader.app" "dist/Guitar-Downloader-apple-silicon.zip"
+          ls -lh dist
+          cat Tools/VERSIONS.txt
+
+      - name: Keep the build (also for pull requests)
+        uses: actions/upload-artifact@v4
+        with:
+          name: guitar-downloader-${{ github.run_number }}
+          path: dist/
+          retention-days: 14
+
+      - name: Publish release
+        if: needs.versions.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ needs.versions.outputs.key }}
+        run: |
+          tag="v1.0.${{ github.run_number }}"
+          {
+            echo "Guitar Downloader for Mac, built automatically by GitHub."
+            echo
+            echo "**Which file?**"
+            echo "- \`Guitar-Downloader-apple-silicon.zip\`: Macs with an M1–M4 (or later) chip, smaller"
+            echo "- \`Guitar-Downloader-universal.zip\`: any Mac, including Intel"
+            echo
+            echo "Unzip, drag **Guitar Downloader** to Applications. First launch: right-click → **Open**"
+            echo "(macOS 15+: System Settings → Privacy & Security → **Open Anyway**)."
+            echo
+            echo "**Built-in tools**"
+            echo '```'
+            cat Tools/VERSIONS.txt
+            echo '```'
+            echo "<!-- tools-key: $KEY -->"
+          } > notes.md
+          files=(dist/*.zip)
+          [ -f dist/screenshot.png ] && files+=(dist/screenshot.png)
+          gh release create "$tag" "${files[@]}" \
+            --title "Guitar Downloader 1.0 (build ${{ github.run_number }})" \
+            --notes-file notes.md --latest
+
+      - name: Remove old releases (keep the last 5)
+        if: needs.versions.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName --jq '.[5:][].tagName' |
+            while read -r t; do gh release delete "$t" --cleanup-tag --yes; done
