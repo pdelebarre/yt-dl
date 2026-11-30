@@ -1,0 +1,19 @@
+<Window x:Class="GuitarDownloader.Views.LogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Log" Width="780" Height="520" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" ResizeMode="CanResizeWithGrip">
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Button DockPanel.Dock="Right" Content="Copy" MinWidth="80" Click="Copy_Click" />
+            <TextBlock x:Name="Heading" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" MinWidth="90" Click="Close_Click" />
+        </DockPanel>
+        <TextBox x:Name="LogText" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                 TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                 AcceptsReturn="True" />
+    </DockPanel>
+</Window>

@@ -1,0 +1,43 @@
+<Window x:Class="GuitarDownloader.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tools and updates" Width="560" Height="500" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" ResizeMode="NoResize">
+    <DockPanel Margin="20">
+        <TextBlock DockPanel.Dock="Top" Text="Built-in tools" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" MinWidth="90" Click="Close_Click" />
+        </DockPanel>
+        <StackPanel>
+            <Border Style="{StaticResource Card}" Padding="12,6">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,6">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Version}" FontWeight="SemiBold" />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Source}" Opacity="0.6" Margin="0,0,10,0" />
+                                <TextBlock Text="{Binding Name}" FontFamily="Cascadia Mono, Consolas" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <TextBlock TextWrapping="Wrap" Opacity="0.7" Margin="2,8,0,14"
+                       Text="yt-dlp downloads, ffmpeg joins video and audio, deno answers YouTube's checks. YouTube changes often: if downloads start failing, update yt-dlp." />
+            <StackPanel Orientation="Horizontal">
+                <Button Command="{Binding UpdateCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="14,6">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE895;" FontSize="13" Margin="0,0,8,0" />
+                        <TextBlock Text="Update yt-dlp" />
+                    </StackPanel>
+                </Button>
+                <ProgressBar IsIndeterminate="True" Width="80" Height="4" Margin="12,0,0,0"
+                             Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="{Binding Message}" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.8" />
+            </StackPanel>
+            <TextBox Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" Height="150" Margin="0,12,0,0"
+                     FontFamily="Cascadia Mono, Consolas" FontSize="11" VerticalScrollBarVisibility="Auto"
+                     Visibility="{Binding Output, Converter={StaticResource NotEmptyToVis}}" />
+        </StackPanel>
+    </DockPanel>
+</Window>

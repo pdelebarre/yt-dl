@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>GuitarDownloader</AssemblyName>
+    <RootNamespace>GuitarDownloader</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Guitar Downloader</Product>
+    <Company>pdelebarre</Company>
+    <Description>Download guitar lessons from YouTube</Description>
+    <Version>1.0.0</Version>
+    <!-- The Fluent (Windows 11) theme is still marked experimental in WPF. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\icon.png" />
+  </ItemGroup>
+
+  <!-- yt-dlp, deno, ffmpeg and ffprobe (from Scripts\fetch-tools.ps1) go in a "tools" folder next to the exe. -->
+  <ItemGroup>
+    <None Include="..\Tools\*.exe;..\Tools\VERSIONS.txt" LinkBase="tools"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+</Project>

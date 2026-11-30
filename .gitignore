@@ -3,3 +3,9 @@ Tools/
 xcuserdata/
 *.xcuserstate
 .DS_Store
+
+windows/Tools/
+windows/publish/
+windows/GuitarDownloader/bin/
+windows/GuitarDownloader/obj/
+dist/
