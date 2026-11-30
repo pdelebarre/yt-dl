@@ -1,21 +1,30 @@
 # Guitar Downloader (yt-dl)
 
-A native Mac app for downloading guitar lessons from YouTube. Paste or drag in a **video**, **playlist** or **channel** link and press **Download**. Lessons are saved as MP4s that play everywhere, sorted by channel and in course order, with chapters, artwork and the description (which usually links the tabs). Lessons you already have are skipped.
+A native Mac and Windows app for downloading guitar lessons from YouTube. Paste or drag in a **video**, **playlist** or **channel** link and press **Download**. Lessons are saved as MP4s that play everywhere, sorted by channel and in course order, with chapters, artwork and the description (which usually links the tabs). Lessons you already have are skipped.
 
 ## Download
 
-Get the latest build from **[Releases](https://github.com/pdelebarre/yt-dl/releases/latest)**:
+Get the latest build from **[Releases](https://github.com/pdelebarre/yt-dl/releases/latest)**.
+
+**Mac** (macOS 14 or later)
 
 * `Guitar-Downloader-apple-silicon.zip`: for Macs with an M-series chip
 * `Guitar-Downloader-universal.zip`: for any Mac, including Intel
 
 Unzip it and drag **Guitar Downloader** to Applications. The app isn't notarised by Apple, so the first time, right-click it and choose **Open**. On macOS 15 or later, go to System Settings → Privacy & Security → **Open Anyway**.
 
-Nothing else is needed: yt-dlp, deno and ffmpeg are inside the app. Requires macOS 14 or later.
+**Windows** (10 or 11, 64-bit)
+
+* `Guitar-Downloader-Setup.exe`: an installer with a Start menu shortcut. It needs no administrator rights.
+* `Guitar-Downloader-Windows-portable.zip`: unzip it anywhere and run `GuitarDownloader.exe`.
+
+The app isn't signed, so Windows may show *Windows protected your PC* the first time. Click **More info → Run anyway**.
+
+Nothing else is needed on either system: yt-dlp, deno and ffmpeg are inside the app.
 
 ## Always up to date
 
-GitHub Actions ([`build.yml`](.github/workflows/build.yml)) builds the app on a Mac:
+GitHub Actions ([`build.yml`](.github/workflows/build.yml)) builds the Mac app on a Mac and the Windows app on Windows:
 
 * on every change to `main`,
 * **every day**, when a new release of **yt-dlp**, **deno** or **ffmpeg** has come out. The app is rebuilt with the new versions and published as a new release; the release notes list the exact versions inside.
@@ -48,3 +57,13 @@ The App Sandbox is off so the app can run its tools and write to your Movies fol
 ## Building it yourself
 
 You need Xcode 16 or later. Run `./build.sh`, or `./build.sh --universal` for all Macs. Alternatively, open `GuitarDownloader.xcodeproj` and press ⌘R. The first build downloads and verifies the tools (`Scripts/fetch-tools.sh`).
+
+### Windows version
+
+The Windows app is in [`windows/`](windows): C# / WPF on .NET 10 with the Windows 11 Fluent theme, and no third-party packages. To build it yourself on Windows with the .NET 10 SDK:
+
+```powershell
+cd windows
+.\Scripts\fetch-tools.ps1          # yt-dlp, deno, ffmpeg (checksums verified)
+dotnet run --project GuitarDownloader
+```
