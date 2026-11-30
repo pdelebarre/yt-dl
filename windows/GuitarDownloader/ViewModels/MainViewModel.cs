@@ -146,6 +146,11 @@ public sealed class MainViewModel : ObservableObject
         catch { /* clipboard busy */ }
     }
 
+    private void ClearFinished()
+    {
+        foreach (var job in Jobs.Where(j => j.Status == JobStatus.Done).ToList()) Jobs.Remove(job);
+    }
+
     // ---- downloading
 
     private void Retry(JobViewModel job)
